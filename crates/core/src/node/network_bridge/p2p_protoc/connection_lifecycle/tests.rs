@@ -7569,6 +7569,43 @@ async fn gateway_broadcast_queue_scales_depth_with_max_connections() {
     );
 }
 
+#[tokio::test]
+async fn hosting_metrics_count_only_accepted_announcements() {
+    let mut h = Harness::new("hosting-metrics").await;
+    let addr: SocketAddr = "192.0.2.17:9108".parse().unwrap();
+    let rx = insert_synthetic_connection(&mut h, addr, 1);
+    let msg = NetMessage::V1(NetMessageV1::NeighborHosting {
+        message: crate::message::NeighborHostingMessage::HostingAnnounce {
+            added: vec![],
+            removed: vec![],
+            is_response: false,
+        },
+    });
+    assert_eq!(
+        h.mgr.try_send_to_connected_peer(addr, msg.clone()).await,
+        super::DirectSendOutcome::Sent
+    );
+    assert_eq!(
+        h.mgr.try_send_to_connected_peer(addr, msg.clone()).await,
+        super::DirectSendOutcome::ChannelFull
+    );
+    drop(rx);
+    assert_eq!(
+        h.mgr.try_send_to_connected_peer(addr, msg).await,
+        super::DirectSendOutcome::ChannelClosed
+    );
+    assert_eq!(
+        h.mgr
+            .bridge
+            .op_manager
+            .neighbor_hosting
+            .metrics
+            .snapshot(0.0)
+            .hosting_announces_sent,
+        1
+    );
+}
+
 /// Edge-case coverage for Fix 1 + Fix 3: direct on-loop sends to a disconnected
 /// peer or a peer with a full outbound channel do NOT loop through
 /// `ev_listener_tx` and do NOT record `sending_transaction`.

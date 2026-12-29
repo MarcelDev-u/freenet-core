@@ -7982,6 +7982,10 @@ pub(super) async fn broadcast_to_single_peer(
                     op_manager
                         .interest_manager
                         .record_state_delivered(&key, &peer_key);
+                    op_manager
+                        .neighbor_hosting
+                        .metrics
+                        .record_forward(!fanout.is_empty());
                     if let Some(guard) = missing_attempt_guard.as_mut() {
                         guard.mark_delivered(payload_size);
                     }
@@ -8099,6 +8103,10 @@ pub(super) async fn broadcast_to_single_peer(
             op_manager
                 .interest_manager
                 .record_state_delivered(&key, &peer_key);
+            op_manager
+                .neighbor_hosting
+                .metrics
+                .record_forward(!fanout.is_empty());
             record_propagation_event(
                 op_manager,
                 key.id(),

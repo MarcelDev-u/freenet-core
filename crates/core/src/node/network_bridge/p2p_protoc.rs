@@ -1574,6 +1574,11 @@ impl P2pConnManager {
             "Sent outbound message directly to connected peer"
         );
         permit.send(Left(msg.clone()));
+        self.bridge
+            .op_manager
+            .neighbor_hosting
+            .metrics
+            .record_outbound(&msg);
         Ok(msg)
     }
 
@@ -2444,6 +2449,11 @@ impl P2pConnManager {
                                     .await
                                     {
                                         Ok(Ok(())) => {
+                                            ctx.bridge
+                                                .op_manager
+                                                .neighbor_hosting
+                                                .metrics
+                                                .record_outbound(&msg);
                                             tracing::trace!(
                                                 tx = %msg.id(),
                                                 peer_addr = %target_addr,

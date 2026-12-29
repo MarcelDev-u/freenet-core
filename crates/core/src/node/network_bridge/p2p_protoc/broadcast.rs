@@ -1780,6 +1780,10 @@ impl P2pConnManager {
                 op_manager
                     .interest_manager
                     .record_state_delivered(&key, &peer_key);
+                op_manager
+                    .neighbor_hosting
+                    .metrics
+                    .record_forward(!fanout.is_empty());
                 // Unlike production, a streamed full state here counts only
                 // `SentFull`, no `wire_stream` or stream fate: `send_stream`
                 // gives no completion signal. Inline sends still get their
