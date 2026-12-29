@@ -1418,6 +1418,7 @@ pub(crate) enum QueryResult {
     },
     NetworkDebug(NetworkDebugInfo),
     NodeDiagnostics(freenet_stdlib::client_api::NodeDiagnosticsResponse),
+    NeighborHosting(freenet_stdlib::client_api::NeighborHostingInfo),
     /// A client's `ContractRequest::Unsubscribe` completed.
     UnsubscribeResult {
         instance_id: ContractInstanceId,
@@ -1459,6 +1460,11 @@ impl std::fmt::Debug for QueryResult {
                 .debug_struct("UnsubscribeResult")
                 .field("instance_id", instance_id)
                 .field("was_subscribed", was_subscribed)
+                .finish(),
+            Self::NeighborHosting(info) => f
+                .debug_struct("NeighborHosting")
+                .field("my_hosted", &SliceCount(info.my_hosted.len()))
+                .field("neighbor_hosting", &SliceCount(info.neighbor_hosting.len()))
                 .finish(),
             Self::NodeDiagnostics(freenet_stdlib::client_api::NodeDiagnosticsResponse {
                 node_info,

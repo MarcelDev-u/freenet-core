@@ -761,6 +761,9 @@ where
                             QueryResult::NodeDiagnostics(response) => {
                                 Ok(HostResponse::QueryResponse(QueryResponse::NodeDiagnostics(response)))
                             }
+                            QueryResult::NeighborHosting(info) => {
+                                Ok(HostResponse::QueryResponse(QueryResponse::NeighborHosting(info)))
+                            }
                             QueryResult::UnsubscribeResult { instance_id, was_subscribed } => {
                                 Ok(HostResponse::ContractResponse(
                                     ContractResponse::UnsubscribeResponse {
@@ -2692,13 +2695,21 @@ async fn process_open_request(
                         }
                     }
                     freenet_stdlib::client_api::NodeQuery::NeighborHostingInfo => {
-                        // TODO: Implement neighbor hosting info query
-                        tracing::warn!(
-                            client_id = %client_id,
-                            request_id = %request_id,
-                            "NeighborHostingInfo query not yet implemented"
-                        );
-                        return Ok(None);
+                        // This report links contracts to peers. Use only the connection
+                        // metadata from the upgrade, never fields from the request body.
+                        if !request.connection_scope.is_local()
+                            || request.origin_contract.is_some()
+                            || request.user_context.is_some()
+                        {
+                            return Err(Error::Node(
+                                "neighbor hosting requires a local node client".into(),
+                            ));
+                        }
+                        let info = op_manager
+                            .neighbor_hosting
+                            .snapshot()
+                            .map_err(|cause| Error::Node(cause.into()))?;
+                        return Ok(Some(Either::Left(QueryResult::NeighborHosting(info))));
                     }
                 };
 
@@ -3045,6 +3056,52 @@ mod unsupported_request_tests {
             task_monitor,
         ));
         (op_manager, guards)
+    }
+
+    fn hosting_query() -> OpenRequest<'static> {
+        OpenRequest::new(
+            ClientId::FIRST,
+            Box::new(ClientRequest::NodeQueries(
+                freenet_stdlib::client_api::NodeQuery::NeighborHostingInfo,
+            )),
+        )
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn neighbor_hosting_query_replies_without_a_peer_request() {
+        let (manager, _guards) = build_op_manager("hosting-query-response").await;
+        let key = super::ContractKey::from_id_and_code(
+            super::ContractInstanceId::new([3; 32]),
+            super::CodeHash::new([4; 32]),
+        );
+        let _ = manager.neighbor_hosting.on_contract_hosted(&key);
+        let request = hosting_query().with_connection_scope(super::ConnectionScope::Local);
+        let result = process_open_request(request, manager, None).await.await;
+        let Ok(Some(super::Either::Left(super::QueryResult::NeighborHosting(info)))) = &result
+        else {
+            panic!("expected an immediate hosting response, got {result:?}");
+        };
+        assert_eq!(info.my_hosted.len(), 1);
+        assert_eq!(info.my_hosted[0].contract_key, key.id().to_string());
+        assert!(info.neighbor_hosting.is_empty());
+        assert!(!format!("{result:?}").contains(&info.my_hosted[0].contract_key));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn neighbor_hosting_query_refuses_untrusted_callers() {
+        let (manager, _guards) = build_op_manager("hosting-query-permissions").await;
+        let local = || hosting_query().with_connection_scope(super::ConnectionScope::Local);
+        let user = crate::wasm_runtime::UserSecretContext::from_token(b"test-user");
+        for request in [
+            hosting_query(),
+            local().with_origin_contract(Some(super::ContractInstanceId::new([7; 32]))),
+            local().with_user_context(Some(user)),
+        ] {
+            let result = process_open_request(request, manager.clone(), None)
+                .await
+                .await;
+            assert!(matches!(result, Err(super::Error::Node(_))), "{result:?}");
+        }
     }
 
     /// Regression guard for the bug caught in review of an earlier version
