@@ -7572,7 +7572,7 @@ async fn gateway_broadcast_queue_scales_depth_with_max_connections() {
 #[tokio::test]
 async fn hosting_metrics_count_only_accepted_announcements() {
     let mut h = Harness::new("hosting-metrics").await;
-    let addr: SocketAddr = "192.0.2.15:9106".parse().unwrap();
+    let addr: SocketAddr = "192.0.2.17:9108".parse().unwrap();
     let rx = insert_synthetic_connection(&mut h, addr, 1);
     let msg = NetMessage::V1(NetMessageV1::NeighborHosting {
         message: crate::message::NeighborHostingMessage::HostingAnnounce {
