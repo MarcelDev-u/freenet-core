@@ -85,6 +85,7 @@ over loopback can load pages and can read and change contracts, but:
 - **Native app approvals** (see [Native app grants](#native-app-grants)), and the
   same approvals for browser extensions, are refused.
 - **Delegate removal** is refused.
+- **[Neighbor hosting reports](debugging/neighbor-hosting.md)** are refused.
 - **Some dashboard actions** are refused: importing data, and changing the
   bandwidth limit or the telemetry setting.
 

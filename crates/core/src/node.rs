@@ -136,6 +136,7 @@ pub(crate) use network_bridge::outbound_message_mix::OutboundStreamKind;
 // tests compile the lib without cfg(test).
 pub use network_bridge::in_memory::{FaultInjectorState, get_fault_injector, set_fault_injector};
 pub(crate) mod background_task_monitor;
+pub(crate) mod hosting_metrics;
 pub(crate) mod join_failure;
 pub(crate) mod neighbor_hosting;
 pub(crate) mod network_status;
@@ -2974,6 +2975,8 @@ where
                     .on_peer_disconnected_reconcile_tracked(&op_manager, &source_pub_key);
                 return Ok(());
             };
+            op_manager.neighbor_hosting.metrics.record_inbound(message);
+
             // Keep Plumtree's lazy-peer delta synchronized with the exact
             // deduplicated additions/retractions applied to NeighborView.
             if !result.newly_added.is_empty() || !result.actually_removed.is_empty() {
@@ -8205,6 +8208,14 @@ mod tests {
             n, MAX_STALE_SYNCS_PER_SUMMARIES,
             "fetches per message must equal the budget: {total} distinct served ids, \
              each named three times, none of the fetches emitting a sync"
+        );
+        assert_eq!(
+            op_manager
+                .neighbor_hosting
+                .metrics
+                .snapshot(0.0)
+                .hosting_announces_received,
+            1
         );
         assert_eq!(
             op_manager.neighbor_hosting.sync_budget_hits_total(),
