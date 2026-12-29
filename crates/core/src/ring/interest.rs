@@ -1172,11 +1172,16 @@ fn hash_bytes(bytes: &[u8]) -> u64 {
 ///
 /// This is a standalone function to avoid requiring type parameters when called.
 pub fn contract_hash(contract: &ContractKey) -> u32 {
+    contract_id_hash(contract.id())
+}
+
+/// Neighbor advertisements carry only the instance ID.
+pub(crate) fn contract_id_hash(id: &ContractInstanceId) -> u32 {
     // FNV-1a parameters
     const FNV_OFFSET: u32 = 2166136261;
     const FNV_PRIME: u32 = 16777619;
 
-    let id_bytes = contract.id().as_bytes();
+    let id_bytes = id.as_bytes();
     let mut hash = FNV_OFFSET;
     for byte in id_bytes {
         hash ^= *byte as u32;

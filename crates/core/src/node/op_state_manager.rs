@@ -993,7 +993,9 @@ impl OpManager {
             tracing::debug!("Regular peer node: peer_ready will be set after first handshake");
         }
 
-        let neighbor_hosting = Arc::new(NeighborHostingManager::new());
+        let neighbor_hosting = Arc::new(NeighborHostingManager::with_time_source(
+            interest_time_source.clone(),
+        ));
         // `interest_time_source` was constructed above so `garbage_cleanup_task`
         // sweeps `broadcast_dedup_cache` on the exact same clock as `InterestManager`.
         // See #4642 piece A.
