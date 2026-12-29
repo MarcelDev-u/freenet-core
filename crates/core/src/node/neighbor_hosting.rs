@@ -196,6 +196,7 @@ pub struct NeighborHostingManager {
     /// hosting sweep can reconcile the advertised set against the hosted set
     /// (#5782).
     my_contracts: Arc<DashMap<ContractInstanceId, ContractKey>>,
+    pub(crate) metrics: super::hosting_metrics::HostingMetrics,
 
     /// Paired `(xor_digest, exact_count)` over every id currently in
     /// `my_contracts`, updated atomically under the `my_contracts` shard guard
@@ -244,6 +245,7 @@ impl NeighborHostingManager {
     /// Create a new neighbor hosting manager.
     pub fn new() -> Self {
         Self {
+            metrics: Default::default(),
             my_contracts: Arc::new(crate::util::compact_dashmap()),
             my_contracts_digest: Mutex::new((0, 0)),
             neighbor_contracts: crate::util::compact_dashmap(),

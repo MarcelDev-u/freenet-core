@@ -238,6 +238,7 @@ async fn drive_client_update(
         }
     }
 
+    let via_proximity = target_from_proximity.is_some();
     let target = if let Some(proximity_neighbor) = target_from_proximity {
         tracing::debug!(
             %key,
@@ -641,6 +642,10 @@ async fn drive_client_update(
             {
                 let mut ctx = op_manager.op_ctx(client_tx);
                 ctx.send_fire_and_forget(target_addr, msg).await?;
+                op_manager
+                    .neighbor_hosting
+                    .metrics
+                    .record_forward(via_proximity);
             }
 
             // No release_pending_op_slot call here: send_client_result()
